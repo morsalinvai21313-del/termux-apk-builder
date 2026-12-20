@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Termux APK Builder v1.0.0
+# Termux APK Builder v1.0.3
 # Clone any Android project from GitHub and build the APK on your phone.
 # The finished APK is saved to your Downloads folder.
 # Telegram: https://t.me/anonymous_modder_king | https://t.me/+XFqcVyz9T78yYjg1
 
-VERSION="1.0.0"
+VERSION="1.0.3"
 TG_CHANNEL="https://t.me/anonymous_modder_king"
 TG_GROUP="https://t.me/+XFqcVyz9T78yYjg1"
 c() { printf '\033[38;5;%sm' "$1"; }; R=$'\033[0m'
@@ -49,30 +49,33 @@ setup_env() {
     pkg install openjdk-17 -y || { echo "❌ JDK install failed"; return 1; }
   fi
   command -v git >/dev/null 2>&1 || pkg install git -y
+  for tool in curl unzip gh; do command -v "$tool" >/dev/null 2>&1 || pkg install "$tool" -y; done
   command -v aapt2 >/dev/null 2>&1 || { echo "  📦 Installing aapt2..."; pkg install aapt2 -y; }
   if ! command -v gradle >/dev/null 2>&1 && [ ! -f "$HOME/.termux-apk-builder/gradle/bin/gradle" ]; then
-    echo "  📦 Downloading Gradle 8.9..."
+    echo "  📦 Downloading Gradle 9.3.1 (matches the Dd project)..."
     mkdir -p "$HOME/.termux-apk-builder"
     cd "$HOME/.termux-apk-builder" || return 1
-    curl -L -o gradle.zip https://services.gradle.org/distributions/gradle-8.9-bin.zip && \
-    unzip -q gradle.zip && mv gradle-8.9 gradle && rm gradle.zip
+    curl -fL -o gradle.zip https://services.gradle.org/distributions/gradle-9.3.1-bin.zip && \
+    unzip -oq gradle.zip && mv gradle-9.3.1 gradle && rm gradle.zip || { echo "❌ Gradle download failed"; return 1; }
   fi
   # Android SDK (command line tools) if missing
   if [ ! -d "$HOME/android-sdk/cmdline-tools" ]; then
     echo "  📦 Downloading Android SDK command-line tools..."
     mkdir -p "$HOME/android-sdk/cmdline-tools"
-    cd /tmp || return 1
-    curl -L -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip && \
-    unzip -q cmdtools.zip -d "$HOME/android-sdk/cmdline-tools" && \
-    mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest" 2>/dev/null
+    # Termux has no /tmp on Android; use its own temp folder instead.
+    local tmp_dir="${TMPDIR:-$HOME/.termux-apk-builder/tmp}"
+    mkdir -p "$tmp_dir" && cd "$tmp_dir" || return 1
+    curl -fL -o cmdtools.zip https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip && \
+    unzip -oq cmdtools.zip -d "$HOME/android-sdk/cmdline-tools" && \
+    mv "$HOME/android-sdk/cmdline-tools/cmdline-tools" "$HOME/android-sdk/cmdline-tools/latest" || { echo "❌ Android SDK download failed"; return 1; }
   fi
   export ANDROID_HOME="$HOME/android-sdk"
   export ANDROID_SDK_ROOT="$HOME/android-sdk"
   local sdkmanager="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
-  if [ -x "$sdkmanager" ] && [ ! -d "$ANDROID_HOME/platforms/android-34" ]; then
-    echo "  📦 Installing Android platform 34 + build-tools (first time, be patient)..."
+  if [ -x "$sdkmanager" ] && [ ! -d "$ANDROID_HOME/platforms/android-36.1" ]; then
+    echo "  📦 Installing Android platform 36.1 + build-tools (Dd uses compileSdk 36, minorApiLevel 1) (first time, be patient)..."
     yes | "$sdkmanager" --licenses >/dev/null 2>&1
-    "$sdkmanager" "platforms;android-34" "build-tools;34.0.0" "platform-tools"
+    "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
   fi
   termux-setup-storage 2>/dev/null
   echo "  ✅ Environment ready: $(java -version 2>&1 | head -1)"
@@ -88,7 +91,14 @@ build_project() {
     echo "  🔄 Updating existing clone..."
     git -C "$dir" pull || echo "  ⚠️ Pull failed, using existing code"
   else
-    git clone --depth 1 "$repo_url" "$dir" || { echo "❌ Clone failed. Check the URL / repo is public or you have access."; return 1; }
+    if ! git clone --depth 1 "$repo_url" "$dir" 2>/dev/null; then
+      # Private repo (like Dd): plain https clone cannot work without login.
+      echo "  🔐 This looks like a private repo. Logging in with GitHub CLI..."
+      gh auth status >/dev/null 2>&1 || gh auth login
+      local slug
+      slug=$(printf '%s' "$repo_url" | sed -E 's#.*github.com[:/]##; s#\.git$##')
+      gh repo clone "$slug" "$dir" -- --depth 1 || { echo "❌ Clone failed even after GitHub login."; return 1; }
+    fi
   fi
   cd "$dir" || return 1
   echo "sdk.dir=$HOME/android-sdk" > local.properties
@@ -97,13 +107,21 @@ build_project() {
   [ -x "$HOME/.termux-apk-builder/gradle/bin/gradle" ] && [ "$gradle_cmd" = "gradle" ] && gradle_cmd="$HOME/.termux-apk-builder/gradle/bin/gradle"
   chmod +x ./gradlew 2>/dev/null
   header; loading "Building APK (this can take several minutes)"
+  # Remove APKs from earlier builds so a failed build can never
+  # copy an old APK and report it as a fresh success.
+  find . -path '*/outputs/apk/debug/*.apk' -delete 2>/dev/null
   echo "  🔨 Running: $gradle_cmd assembleDebug"
-  "$gradle_cmd" assembleDebug --no-daemon \
-    -Dorg.gradle.jvmargs="-Xmx1536m" \
-    -Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2" 2>&1 | tail -40
+  local aapt2_arg=()
+  [ -x "$PREFIX/bin/aapt2" ] && aapt2_arg=(-Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2")
+  set -o pipefail
+  "$gradle_cmd" assembleDebug --no-daemon --max-workers=1 \
+    -Dorg.gradle.jvmargs="-Xmx1536m" "${aapt2_arg[@]}" 2>&1 | tee "$HOME/apk-builds/last-build.log" | tail -40
+  local build_status=${PIPESTATUS[0]}
+  set +o pipefail
+  [ "$build_status" -eq 0 ] || echo "  ⚠️ Gradle exited with code $build_status. Full log: $HOME/apk-builds/last-build.log"
   local apk
   apk=$(find . -path '*/outputs/apk/debug/*.apk' 2>/dev/null | head -1)
-  if [ -n "$apk" ] && [ -f "$apk" ]; then
+  if [ "$build_status" -eq 0 ] && [ -n "$apk" ] && [ -f "$apk" ]; then
     local dest_dir="$HOME/storage/downloads"
     [ -d "$dest_dir" ] || dest_dir="$HOME"
     local dest="$dest_dir/${name}-debug.apk"
