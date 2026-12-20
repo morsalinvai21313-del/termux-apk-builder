@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Termux APK Builder v2.0.0
+# Termux APK Builder v2.0.1
 # Clone any Android project from GitHub and build the APK on your phone.
 # The finished APK is saved to your Downloads folder.
 # Telegram: https://t.me/anonymous_modder_king | https://t.me/+XFqcVyz9T78yYjg1
 
-VERSION="2.0.0"
+VERSION="2.0.1"
 TG_CHANNEL="https://t.me/anonymous_modder_king"
 TG_GROUP="https://t.me/+XFqcVyz9T78yYjg1"
 c() { printf '\033[38;5;%sm' "$1"; }; R=$'\033[0m'
@@ -126,7 +126,13 @@ setup_env() {
     yes | "$sdkmanager" --licenses >/dev/null 2>&1
     "$sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
   fi
-  termux-setup-storage 2>/dev/null
+  # Only set up storage when Downloads is not linked yet.
+  # Running it every time makes Termux stop and ask for confirmation,
+  # which looks like the tool is stuck.
+  if [ ! -d "$HOME/storage/downloads" ]; then
+    echo "  📁 Setting up storage access (allow permission if Android asks)..."
+    yes | termux-setup-storage 2>/dev/null
+  fi
   echo "  ✅ Environment ready: $(java -version 2>&1 | head -1)"
 }
 
