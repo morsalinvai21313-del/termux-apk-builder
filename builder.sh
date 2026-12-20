@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Termux APK Builder v2.0.1
+# Termux APK Builder v2.0.2
 # Clone any Android project from GitHub and build the APK on your phone.
 # The finished APK is saved to your Downloads folder.
 # Telegram: https://t.me/anonymous_modder_king | https://t.me/+XFqcVyz9T78yYjg1
 
-VERSION="2.0.1"
+VERSION="2.0.2"
 TG_CHANNEL="https://t.me/anonymous_modder_king"
 TG_GROUP="https://t.me/+XFqcVyz9T78yYjg1"
 c() { printf '\033[38;5;%sm' "$1"; }; R=$'\033[0m'
@@ -100,7 +100,14 @@ setup_env() {
   command -v git >/dev/null 2>&1 || pkg install git -y
   for tool in curl unzip gh; do command -v "$tool" >/dev/null 2>&1 || pkg install "$tool" -y; done
   command -v aapt2 >/dev/null 2>&1 || { echo "  📦 Installing aapt2..."; pkg install aapt2 -y; }
-  if ! command -v gradle >/dev/null 2>&1 && [ ! -f "$HOME/.termux-apk-builder/gradle/bin/gradle" ]; then
+  # An older builder version downloaded Gradle 8.9, which crashes with
+  # BufferOverflowException on AGP 9 projects. Replace any wrong version.
+  if [ -f "$HOME/.termux-apk-builder/gradle/bin/gradle" ] && \
+     ! "$HOME/.termux-apk-builder/gradle/bin/gradle" --version 2>/dev/null | grep -q "Gradle 9.3.1"; then
+    echo "  🔄 Old Gradle found — replacing with Gradle 9.3.1..."
+    rm -rf "$HOME/.termux-apk-builder/gradle" "$HOME/.gradle/caches/configuration-cache"
+  fi
+  if [ ! -f "$HOME/.termux-apk-builder/gradle/bin/gradle" ]; then
     echo "  📦 Downloading Gradle 9.3.1 (matches the Dd project)..."
     mkdir -p "$HOME/.termux-apk-builder"
     cd "$HOME/.termux-apk-builder" || return 1
@@ -173,14 +180,14 @@ build_project() {
   local aapt2_arg=()
   [ -x "$PREFIX/bin/aapt2" ] && aapt2_arg=(-Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2")
   set -o pipefail
-  "$gradle_cmd" "$task" --no-daemon --max-workers=1 \
-    -Dorg.gradle.jvmargs="-Xmx1536m" "${aapt2_arg[@]}" 2>&1 | tee "$HOME/apk-builds/last-build.log" | tail -40
+  "$gradle_cmd" "$task" --no-daemon --max-workers=1 --no-configuration-cache \
+    -Dorg.gradle.jvmargs="-Xmx1536m" "${aapt2_arg[@]}" 2>&1 | tee "$HOME/apk-builds/last-build.log"
   local build_status=${PIPESTATUS[0]}
   set +o pipefail
   if [ "$build_status" -ne 0 ]; then
     echo "  🔁 Build failed (code $build_status). Retrying once with clean..."
-    "$gradle_cmd" clean "$task" --no-daemon --max-workers=1 \
-      -Dorg.gradle.jvmargs="-Xmx1536m" "${aapt2_arg[@]}" >> "$HOME/apk-builds/last-build.log" 2>&1
+    "$gradle_cmd" clean "$task" --no-daemon --max-workers=1 --no-configuration-cache \
+      -Dorg.gradle.jvmargs="-Xmx1536m" "${aapt2_arg[@]}" 2>&1 | tee -a "$HOME/apk-builds/last-build.log"
     build_status=$?
   fi
   [ "$build_status" -eq 0 ] || echo "  ⚠️ Gradle exited with code $build_status. Full log: $HOME/apk-builds/last-build.log"
