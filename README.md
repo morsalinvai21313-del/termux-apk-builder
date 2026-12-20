@@ -30,6 +30,13 @@
 - 🔄 **Smart update** — already cloned? It pulls the latest code and rebuilds
 - 🎨 Animated gradient menu with loading animations
 - 🪶 No root needed, works on unrooted phones
+- 🎯 **Auto-detect compileSdk** — reads the project config and installs the exact Android platform it needs
+- 🔁 **Auto-retry** — a failed build retries once with a clean build
+- 🩺 **System doctor** — checks Java, Git, GitHub login, storage, RAM and SDK in one screen
+- 📜 **Build history + full logs** — every build is recorded, failures keep the complete log
+- 🔐 **APK info** — package name, label and SHA256 shown after a successful build
+- 🔔 **Notification + vibration** when the build finishes, with one-tap install
+- 🌿 **Branch & release builds** — `apkbuilder build <url> <branch> release`
 
 ## 🚀 One-Click Install (Android / Termux)
 
@@ -51,6 +58,8 @@ apkbuilder
 apkbuilder                                   # animated menu
 apkbuilder build https://github.com/user/repo.git   # build directly
 apkbuilder setup                             # setup / repair environment
+apkbuilder doctor                            # check Java/Git/storage/SDK
+apkbuilder build <url> main release          # release build from a branch
 bash uninstall.sh                            # remove
 ```
 
@@ -58,7 +67,9 @@ Menu options:
 1. 🔨 Build APK from GitHub repo URL
 2. 📦 Build Dd app (Android Modding Tools)
 3. ⚙️ Setup / repair build environment
-4. 📢 Telegram channel & group
+4. 🩺 System doctor
+5. 📜 Build history & last log
+6. 📢 Telegram channel & group
 
 ## ❓ FAQ
 

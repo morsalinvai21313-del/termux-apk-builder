@@ -1,24 +1,26 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="620" viewBox="0 0 1120 620">
+<svg xmlns="http://www.w3.org/2000/svg" width="1120" height="680" viewBox="0 0 1120 680">
 <defs><linearGradient id="g" x1="0" x2="1"><stop offset="0%" stop-color="#ff0055"/><stop offset="20%" stop-color="#ff7b00"/><stop offset="40%" stop-color="#ffee00"/><stop offset="60%" stop-color="#00ff88"/><stop offset="80%" stop-color="#00ccff"/><stop offset="100%" stop-color="#aa55ff"/></linearGradient></defs>
-<rect width="1120" height="620" rx="24" fill="#0a0e14"/>
+<rect width="1120" height="680" rx="24" fill="#0a0e14"/>
 <circle cx="42" cy="36" r="9" fill="#ff5f57"/><circle cx="72" cy="36" r="9" fill="#febc2e"/><circle cx="102" cy="36" r="9" fill="#28c840"/>
-<text x="560" y="43" text-anchor="middle" font-family="monospace" font-size="17" fill="#8b949e">Termux APK Builder</text>
+<text x="560" y="43" text-anchor="middle" font-family="monospace" font-size="17" fill="#8b949e">Termux APK Builder v2.0.0</text>
 <g font-family="monospace" font-size="19" font-weight="bold"><text x="36" y="92" fill="url(#g)"> █████╗ ██████╗ ██╗  ██╗    ██████╗ ██╗   ██╗██╗██╗     ██████╗ </text>
 <text x="36" y="121" fill="url(#g)">██╔══██╗██╔══██╗██║ ██╔╝    ██╔══██╗██║   ██║██║██║     ██╔══██╗</text>
 <text x="36" y="150" fill="url(#g)">███████║██████╔╝█████╔╝     ██████╔╝██║   ██║██║██║     ██║  ██║</text>
 <text x="36" y="179" fill="url(#g)">██╔══██║██╔═══╝ ██╔═██╗     ██╔══██╗██║   ██║██║██║     ██║  ██║</text>
 <text x="36" y="208" fill="url(#g)">██║  ██║██║     ██║  ██╗    ██████╔╝╚██████╔╝██║███████╗██████╔╝</text>
 <text x="36" y="237" fill="url(#g)">╚═╝  ╚═╝╚═╝     ╚═╝  ╚═╝    ╚═════╝  ╚═════╝ ╚═╝╚══════╝╚═════╝ </text>
-<text x="36" y="266" fill="url(#g)">  ⚡ TERMUX APK BUILDER v1.0.0  | Clone → Build → APK in Downloads</text>
+<text x="36" y="266" fill="url(#g)">  ⚡ TERMUX APK BUILDER v2.0.0  | Clone → Build → APK in Downloads</text>
 <text x="36" y="295" fill="url(#g)">  📢 Channel: https://t.me/anonymous_modder_king</text>
 <text x="36" y="324" fill="url(#g)">  👥 Group  : https://t.me/+XFqcVyz9T78yYjg1</text>
 <text x="36" y="353" fill="url(#g)">━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━</text>
 <text x="36" y="382" fill="url(#g)">  [1] 🔨 Build APK from GitHub repo URL</text>
 <text x="36" y="411" fill="url(#g)">  [2] 📦 Build my Dd app (Android Modding Tools)</text>
 <text x="36" y="440" fill="url(#g)">  [3] ⚙️  Setup / repair build environment</text>
-<text x="36" y="469" fill="url(#g)">  [4] 📢 Telegram channel &amp; group</text>
-<text x="36" y="498" fill="url(#g)">  [0] 🚪 Exit</text>
-<text x="36" y="527" fill="url(#g)"></text>
-<text x="36" y="556" fill="url(#g)">  Select option:   👋 Goodbye! https://t.me/anonymous_modder_king</text>
+<text x="36" y="469" fill="url(#g)">  [4] 🩺 System doctor (check everything)</text>
+<text x="36" y="498" fill="url(#g)">  [5] 📜 Build history &amp; last log</text>
+<text x="36" y="527" fill="url(#g)">  [6] 📢 Telegram channel &amp; group</text>
+<text x="36" y="556" fill="url(#g)">  [0] 🚪 Exit</text>
+<text x="36" y="585" fill="url(#g)"></text>
+<text x="36" y="614" fill="url(#g)">  Select option:   👋 Goodbye! https://t.me/anonymous_modder_king</text>
 </g>
 </svg>
